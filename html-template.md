@@ -21,7 +21,7 @@ Reference architecture for generating slide presentations. Every presentation fo
            Change these to change the whole look
            =========================================== */
       :root {
-        /* Colors — from chosen style preset */
+        /* Colors — from BRAND_CONFIG.md */
         --bg-primary: #0a0f1c;
         --bg-secondary: #111827;
         --text-primary: #ffffff;

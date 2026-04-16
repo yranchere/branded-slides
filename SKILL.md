@@ -1,38 +1,36 @@
 ---
-name: frontend-slides
-description: Create stunning, animation-rich HTML presentations from scratch or by converting PowerPoint files. Use when the user wants to build a presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. Helps non-designers discover their aesthetic through visual exploration rather than abstract choices.
+name: branded-slides
+description: Create stunning, animation-rich HTML presentations locked to your brand identity. Use when the user wants to build a branded presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. On first use, a brand wizard walks you through defining your visual identity — every presentation after that is automatically on-brand.
 ---
 
-# Frontend Slides
+# Branded Slides
 
-Create zero-dependency, animation-rich HTML presentations that run entirely in the browser.
+Create zero-dependency, animation-rich HTML presentations locked to your brand identity.
 
 ## Core Principles
 
 1. **Zero Dependencies** — Single HTML files with inline CSS/JS. No npm, no build tools.
-2. **Show, Don't Tell** — Generate visual previews, not abstract choices. People discover what they want by seeing it.
-3. **Distinctive Design** — No generic "AI slop." Every presentation must feel custom-crafted.
+2. **Brand-Locked** — Every presentation uses your brand's colors, fonts, logo, and visual signature. No style picker, no generic themes.
+3. **Distinctive Design** — No generic "AI slop." Every presentation must feel custom-crafted for your brand.
 4. **Viewport Fitting (NON-NEGOTIABLE)** — Every slide MUST fit exactly within 100vh. No scrolling within slides, ever. Content overflows? Split into multiple slides.
 
 ## Design Aesthetics
 
-You tend to converge toward generic, "on distribution" outputs. In frontend design, this creates what users call the "AI slop" aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.
+You tend to converge toward generic, "on distribution" outputs. In frontend design, this creates what users call the "AI slop" aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight — within the brand's visual identity.
 
 Focus on:
 
-- Typography: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics.
-- Color & Theme: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes. Draw from IDE themes and cultural aesthetics for inspiration.
-- Motion: Use animations for effects and micro-interactions. Prioritize CSS-only solutions for HTML. Use Motion library for React when available. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions.
-- Backgrounds: Create atmosphere and depth rather than defaulting to solid colors. Layer CSS gradients, use geometric patterns, or add contextual effects that match the overall aesthetic.
+- Typography: Use the brand's chosen fonts. Vary weights and sizes for hierarchy.
+- Color & Theme: Commit to the brand palette. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes.
+- Motion: Use animations for effects and micro-interactions. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions.
+- Backgrounds: Create atmosphere and depth using brand colors. Layer CSS gradients, use geometric patterns, or add contextual effects that match the brand's signature elements.
 
 Avoid generic AI-generated aesthetics:
 
-- Overused font families (Inter, Roboto, Arial, system fonts)
-- Cliched color schemes (particularly purple gradients on white backgrounds)
+- Overused font families (Inter, Roboto, Arial, system fonts) — unless the brand specifically chose them
+- Cliched color schemes (particularly purple gradients on white)
 - Predictable layouts and component patterns
 - Cookie-cutter design that lacks context-specific character
-
-Interpret creatively and make unexpected choices that feel genuinely designed for the context. Vary between light and dark themes, different fonts, different aesthetics. You still tend to converge on common choices (Space Grotesk, for example) across generations. Avoid this: it is critical that you think outside the box!
 
 ## Viewport Fitting Rules
 
@@ -65,7 +63,12 @@ These invariants apply to EVERY slide in EVERY presentation:
 
 ## Phase 0: Detect Mode
 
-Determine what the user wants:
+**First: check if [BRAND_CONFIG.md](BRAND_CONFIG.md) exists and is filled in** (not just the empty template with `<!-- ... -->` placeholders).
+
+- **No brand config** → Go to Phase 2 (Brand Wizard) before anything else.
+- **Brand config exists** → Read it and proceed.
+
+Then determine what the user wants:
 
 - **Mode A: New Presentation** — Create from scratch. Go to Phase 1.
 - **Mode B: PPT Conversion** — Convert a .pptx file. Go to Phase 4.
@@ -110,84 +113,125 @@ If user has content, ask them to share it.
 
 ### Step 1.2: Image Evaluation (if images provided)
 
-If user selected "No images" → skip to Phase 2.
+If user selected "No images" -> skip to Phase 3.
 
 If user provides an image folder:
 
 1. **Scan** — List all image files (.png, .jpg, .svg, .webp, etc.)
 2. **View each image** — Use the Read tool (Claude is multimodal)
 3. **Evaluate** — For each: what it shows, USABLE or NOT USABLE (with reason), what concept it represents, dominant colors
-4. **Co-design the outline** — Curated images inform slide structure alongside text. This is NOT "plan slides then add images" — design around both from the start (e.g., 3 screenshots → 3 feature slides, 1 logo → title/closing slide)
+4. **Co-design the outline** — Curated images inform slide structure alongside text. This is NOT "plan slides then add images" — design around both from the start (e.g., 3 screenshots -> 3 feature slides, 1 logo -> title/closing slide)
 5. **Confirm via AskUserQuestion** (header: "Outline"): "Does this slide outline and image selection look right?" Options: Looks good / Adjust images / Adjust outline
-
-**Logo in previews:** If a usable logo was identified, embed it (base64) into each style preview in Phase 2 — the user sees their brand styled three different ways.
 
 ---
 
-## Phase 2: Style Discovery
+## Phase 2: Brand Wizard
 
-**This is the "show, don't tell" phase.** Most people can't articulate design preferences in words.
+**This phase runs once** — when `BRAND_CONFIG.md` does not exist or is empty/unfilled. It creates the brand configuration that locks every future presentation to the user's visual identity.
 
-### Step 2.0: Style Path
+### Step 2.0: Brand Input
 
-Ask how they want to choose (header: "Style"):
+Ask how they want to define their brand (header: "Brand Setup"):
 
-- "Show me options" (recommended) — Generate 3 previews based on mood
-- "I know what I want" — Pick from preset list directly
+- "From a website" — Extract brand from a URL (colors, fonts, logo, feel)
+- "From brand guidelines" — User provides a PDF, image, or description of their brand
+- "From scratch" — Walk through each choice step by step
+- "From an existing presentation" — Extract brand from a PPT/HTML file they already like
 
-**If direct selection:** Show preset picker and skip to Phase 3. Available presets are defined in [STYLE_PRESETS.md](STYLE_PRESETS.md).
+### Step 2.1: Gather Brand Identity
 
-### Step 2.1: Mood Selection (Guided Discovery)
+**If "From a website":**
 
-Ask (header: "Vibe", multiSelect: true, max 2):
-What feeling should the audience have? Options:
+1. Ask for the URL
+2. Fetch the page and extract: dominant colors (background, text, accent), fonts (inspect CSS or `<link>` tags), logo (look for `<img>` with "logo" in src/alt/class, or SVG in header/nav), and overall feel (dark/light, minimal/bold, etc.)
+3. Present what you found and ask the user to confirm or adjust
 
-- Impressed/Confident — Professional, trustworthy
-- Excited/Energized — Innovative, bold
-- Calm/Focused — Clear, thoughtful
-- Inspired/Moved — Emotional, memorable
+**If "From brand guidelines":**
 
-### Step 2.2: Generate 3 Style Previews
+1. Ask the user to share the file
+2. Read it and extract: color palette, typography, logo, visual principles
+3. Present what you extracted and ask the user to confirm or adjust
 
-Based on mood, generate 3 distinct single-slide HTML previews showing typography, colors, animation, and overall aesthetic. Read [STYLE_PRESETS.md](STYLE_PRESETS.md) for available presets and their specifications.
+**If "From scratch":**
 
-| Mood                | Suggested Presets                                  |
-| ------------------- | -------------------------------------------------- |
-| Impressed/Confident | Bold Signal, Electric Studio, Dark Botanical       |
-| Excited/Energized   | Creative Voltage, Neon Cyber, Split Pastel         |
-| Calm/Focused        | Notebook Tabs, Paper & Ink, Swiss Modern           |
-| Inspired/Moved      | Dark Botanical, Vintage Editorial, Pastel Geometry |
+Ask these questions in a single AskUserQuestion call:
 
-Save previews to `.claude-design/slide-previews/` (style-a.html, style-b.html, style-c.html). Each should be self-contained, ~50-100 lines, showing one animated title slide.
+- **Company name** (header: "Company"): text input
+- **Logo** (header: "Logo"): "I'll paste/upload a logo" / "I don't have one yet" / "Extract from my website"
+- **Color mood** (header: "Colors"): Dark & bold / Light & clean / Colorful & energetic / Minimal & muted / "I have specific hex codes"
+- **Feeling** (header: "Feeling", multiSelect: true, max 2): Confident & trustworthy / Innovative & bold / Calm & focused / Playful & approachable
 
-Open each preview automatically for the user.
+**If "From an existing presentation":**
 
-### Step 2.3: User Picks
+1. Ask for the file
+2. Extract the visual identity: colors, fonts, layout patterns, any logos
+3. Present what you found and ask the user to confirm or adjust
 
-Ask (header: "Style"):
-Which style preview do you prefer? Options: Style A: [Name] / Style B: [Name] / Style C: [Name] / Mix elements
+### Step 2.2: Choose Typography
 
-If "Mix elements", ask for specifics.
+Based on the brand mood and feeling, propose 2-3 font pairings (display + body). Use fonts from Google Fonts or Fontshare — never system fonts. Show the font names, weights, and a brief description of why they fit.
+
+Ask the user to pick one, or suggest their own.
+
+### Step 2.3: Design Signature Elements
+
+Based on everything gathered, propose 3 signature visual elements that will make the brand's slides distinctive. These are CSS-only patterns — no illustrations, no stock images. Examples:
+
+- Thick accent bar on left edge of content slides
+- Gradient mesh backgrounds with radial overlays in brand colors
+- Floating geometric shapes (circles, lines) with brand accent
+- Corner decorations using brand pattern
+- Halftone dot overlay
+- Diagonal split layouts with brand colors
+
+Present the 3 proposals and let the user pick, modify, or request alternatives.
+
+### Step 2.4: Generate Preview
+
+Generate a single title slide as an HTML file (`.claude-design/brand-preview.html`) that demonstrates the full brand identity: logo, colors, fonts, signature elements, and animations. Open it for the user.
+
+Ask (header: "Brand Preview"):
+"Does this look right for your brand?" Options: Looks great / Adjust colors / Adjust fonts / Adjust layout / Start over
+
+Iterate until the user approves.
+
+### Step 2.5: Save Brand Config
+
+Once approved, write the final brand configuration to [BRAND_CONFIG.md](BRAND_CONFIG.md) with all values filled in:
+
+- Company name, tagline, website
+- Logo (inline SVG or base64 data URI — never a URL that could break)
+- Full CSS color palette
+- Typography with font import URL
+- Theme mode and feeling
+- Signature elements with descriptions
+- Slide type layouts (title, section, content, metrics, closing)
+
+Delete `.claude-design/brand-preview.html` after saving.
+
+Tell the user: "Your brand is saved. Every presentation from now on will use this identity. To change it later, just ask me to update the brand config."
 
 ---
 
 ## Phase 3: Generate Presentation
 
-Generate the full presentation using content from Phase 1 (text, or text + curated images) and style from Phase 2.
+Generate the full presentation using content from Phase 1 and brand identity from [BRAND_CONFIG.md](BRAND_CONFIG.md).
 
-If images were provided, the slide outline already incorporates them from Step 1.2. If not, CSS-generated visuals (gradients, shapes, patterns) provide visual interest — this is a fully supported first-class path.
+**Before generating, read these files:**
 
-**Before generating, read these supporting files:**
-
+- [BRAND_CONFIG.md](BRAND_CONFIG.md) — Brand identity (colors, fonts, logo, signature elements, slide layouts)
 - [html-template.md](html-template.md) — HTML architecture and JS features
 - [viewport-base.css](viewport-base.css) — Mandatory CSS (include in full)
-- [animation-patterns.md](animation-patterns.md) — Animation reference for the chosen feeling
+- [animation-patterns.md](animation-patterns.md) — Animation reference
 
 **Key requirements:**
 
 - Single self-contained HTML file, all CSS/JS inline
 - Include the FULL contents of viewport-base.css in the `<style>` block
-- Use fonts from Fontshare or Google Fonts — never system fonts
+- Use the exact fonts, colors, and CSS variables from BRAND_CONFIG.md
+- Include the brand's logo on title and closing slides (and optionally as a small watermark on other slides, per the brand config's logo placement)
+- Apply the brand's signature elements consistently across slides
+- Follow the slide type layouts defined in the brand config
 - Add detailed comments explaining each section
 - Every section needs a clear `/* === SECTION NAME === */` comment block
 
@@ -199,17 +243,17 @@ When converting PowerPoint files:
 
 1. **Extract content** — Run `python scripts/extract-pptx.py <input.pptx> <output_dir>` (install python-pptx if needed: `pip install python-pptx`)
 2. **Confirm with user** — Present extracted slide titles, content summaries, and image counts
-3. **Style selection** — Proceed to Phase 2 for style discovery
-4. **Generate HTML** — Convert to chosen style, preserving all text, images (from assets/), slide order, and speaker notes (as HTML comments)
+3. **Check brand config** — If BRAND_CONFIG.md doesn't exist, run Phase 2 first
+4. **Generate HTML** — Convert to brand style, preserving all text, images (from assets/), slide order, and speaker notes (as HTML comments)
 
 ---
 
 ## Phase 5: Delivery
 
-1. **Clean up** — Delete `.claude-design/slide-previews/` if it exists
+1. **Clean up** — Delete `.claude-design/` if it exists
 2. **Open** — Use `open [filename].html` to launch in browser
 3. **Summarize** — Tell the user:
-   - File location, style name, slide count
+   - File location, slide count
    - Navigation: Arrow keys, Space, scroll/swipe, click nav dots
    - How to customize: `:root` CSS variables for colors, font link for typography, `.reveal` class for animations
    - If inline editing was enabled: Hover top-left corner or press E to enter edit mode, click any text to edit, Ctrl+S to save
@@ -259,11 +303,10 @@ This deploys the presentation to Vercel — a free hosting platform. The link wo
    - To take it down later: visit https://vercel.com/dashboard and delete the project
    - The Vercel free tier is generous — they won't be charged
 
-**⚠ Deployment gotchas:**
+**Deployment gotchas:**
 
 - **Local images/videos must travel with the HTML.** The deploy script auto-detects files referenced via `src="..."` in the HTML and bundles them. But if the presentation references files via CSS `background-image` or unusual paths, those may be missed. **Before deploying, verify:** open the deployed URL and check that all images load. If any are broken, the safest fix is to put the HTML and all its assets into a single folder and deploy the folder instead of a standalone HTML file.
 - **Prefer folder deployments when the presentation has many assets.** If the presentation lives in a folder with images alongside it (e.g., `my-deck/index.html` + `my-deck/logo.png`), deploy the folder directly: `bash scripts/deploy.sh ./my-deck/`. This is more reliable than deploying a single HTML file because the entire folder contents are uploaded as-is.
-- **Filenames with spaces work but can cause issues.** The script handles spaces in filenames, but Vercel URLs encode spaces as `%20`. If possible, avoid spaces in image filenames. If the user's images have spaces, the script handles it — but if images still break, renaming files to use hyphens instead of spaces is the fix.
 - **Redeploying updates the same URL.** Running the deploy script again on the same presentation overwrites the previous deployment. The URL stays the same — no need to share a new link.
 
 ### 6B: Export to PDF
@@ -281,7 +324,7 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
    If no output path is given, the PDF is saved next to the HTML file.
 
 2. **What happens behind the scenes** (explain briefly to the user):
-   - A headless browser opens the presentation at 1920×1080 (standard widescreen)
+   - A headless browser opens the presentation at 1920x1080 (standard widescreen)
    - It screenshots each slide one by one
    - All screenshots are combined into a single PDF
    - The script needs Playwright (a browser automation tool) — it will install automatically if missing
@@ -295,28 +338,26 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
    - That it works everywhere — email, Slack, Notion, Google Docs, print
    - Animations are replaced by their final visual state (still looks great, just static)
 
-**⚠ PDF export gotchas:**
+**PDF export gotchas:**
 
-- **First run is slow.** The script installs Playwright and downloads a Chromium browser (~150MB) into a temp directory. This happens once per run. Warn the user it may take 30-60 seconds the first time — subsequent exports within the same session are faster.
-- **Slides must use `class="slide"`.** The export script finds slides by querying `.slide` elements. If the presentation uses a different class name, the script will report "0 slides found" and fail. All presentations generated by this skill use `.slide`, so this only matters for externally-created HTML.
-- **Local images must be loadable via HTTP.** The script starts a local server and loads the HTML through it (so Google Fonts and relative image paths work). If images use absolute filesystem paths (e.g., `src="/Users/name/photo.png"`) instead of relative paths (e.g., `src="photo.png"`), they won't load. Generated presentations always use relative paths, but converted or user-provided decks might not — check and fix if needed.
-- **Local images appear in the PDF** as long as they are in the same directory as (or relative to) the HTML file. The export script serves the HTML's parent directory over HTTP, so relative paths like `src="photo.png"` resolve correctly — including filenames with spaces. If images still don't appear, check: (1) the image files actually exist at the referenced path, (2) the paths are relative, not absolute filesystem paths like `/Users/name/photo.png`.
-- **Large presentations produce large PDFs.** Each slide is captured as a full 1920×1080 PNG screenshot. An 18-slide deck can produce a ~20MB PDF. If the PDF exceeds 10MB, ask the user: _"The PDF is [size]. Would you like me to compress it? It'll look slightly less sharp but the file will be much smaller."_ If yes, re-run the export with the `--compact` flag:
+- **First run is slow.** The script installs Playwright and downloads a Chromium browser (~150MB) into a temp directory. Warn the user it may take 30-60 seconds the first time.
+- **Slides must use `class="slide"`.** The export script finds slides by querying `.slide` elements.
+- **Large presentations produce large PDFs.** Each slide is captured as a full 1920x1080 PNG screenshot. If the PDF exceeds 10MB, ask the user if they want compact mode:
   ```bash
   bash scripts/export-pdf.sh <path-to-html> [output.pdf] --compact
   ```
-  This renders at 1280×720 instead of 1920×1080, typically cutting file size by 50-70% with minimal visual difference.
+  This renders at 1280x720, typically cutting file size by 50-70%.
 
 ---
 
 ## Supporting Files
 
-| File                                               | Purpose                                                              | When to Read              |
-| -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
-| [STYLE_PRESETS.md](STYLE_PRESETS.md)               | 12 curated visual presets with colors, fonts, and signature elements | Phase 2 (style selection) |
-| [viewport-base.css](viewport-base.css)             | Mandatory responsive CSS — copy into every presentation              | Phase 3 (generation)      |
-| [html-template.md](html-template.md)               | HTML structure, JS features, code quality standards                  | Phase 3 (generation)      |
-| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets and effect-to-feeling guide                | Phase 3 (generation)      |
-| [scripts/extract-pptx.py](scripts/extract-pptx.py) | Python script for PPT content extraction                             | Phase 4 (conversion)      |
-| [scripts/deploy.sh](scripts/deploy.sh)             | Deploy slides to Vercel for instant sharing                          | Phase 6 (sharing)         |
-| [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Export slides to PDF                                                 | Phase 6 (sharing)         |
+| File                                               | Purpose                                                         | When to Read                     |
+| -------------------------------------------------- | --------------------------------------------------------------- | -------------------------------- |
+| [BRAND_CONFIG.md](BRAND_CONFIG.md)                 | Brand identity: colors, fonts, logo, signature elements, layouts | Phase 0 (always) + Phase 3      |
+| [viewport-base.css](viewport-base.css)             | Mandatory responsive CSS — copy into every presentation         | Phase 3 (generation)             |
+| [html-template.md](html-template.md)               | HTML structure, JS features, code quality standards             | Phase 3 (generation)             |
+| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets and effect-to-feeling guide           | Phase 3 (generation)             |
+| [scripts/extract-pptx.py](scripts/extract-pptx.py) | Python script for PPT content extraction                        | Phase 4 (conversion)             |
+| [scripts/deploy.sh](scripts/deploy.sh)             | Deploy slides to Vercel for instant sharing                     | Phase 6 (sharing)                |
+| [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Export slides to PDF                                            | Phase 6 (sharing)                |

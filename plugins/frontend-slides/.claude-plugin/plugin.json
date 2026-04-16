@@ -1,13 +1,13 @@
 {
-  "name": "frontend-slides",
+  "name": "branded-slides",
   "version": "1.0.0",
-  "description": "Zero-dependency HTML presentation generator with 12 curated visual themes, PPT conversion, and anti-AI-slop design philosophy.",
+  "description": "Brand-locked HTML presentation generator. Define your brand once with the wizard — every presentation after that uses your colors, fonts, logo, and signature elements.",
   "author": {
-    "name": "zarazhangrui",
-    "url": "https://github.com/zarazhangrui"
+    "name": "yranchere",
+    "url": "https://github.com/yranchere"
   },
-  "homepage": "https://github.com/zarazhangrui/frontend-slides",
-  "repository": "https://github.com/zarazhangrui/frontend-slides",
+  "homepage": "https://github.com/yranchere/branded-slides",
+  "repository": "https://github.com/yranchere/branded-slides",
   "license": "MIT",
-  "keywords": ["presentations", "slides", "html", "design", "powerpoint", "animations"]
+  "keywords": ["presentations", "slides", "html", "branding", "design", "powerpoint", "animations"]
 }
