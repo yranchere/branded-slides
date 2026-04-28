@@ -243,7 +243,7 @@ Generate the full presentation using content from Phase 1 and brand identity fro
 
 - Single self-contained HTML file, all CSS/JS inline
 - Include the FULL contents of viewport-base.css in the `<style>` block
-- Use the exact fonts, colors, and CSS variables from BRAND_CONFIG.md
+- Use the exact fonts, colors, and CSS variables from BRAND_CONFIG.md. **Note:** Fontshare fonts have broken PostScript metadata that causes PDF export issues (see Phase 6B Font Safety). Google Fonts are recommended when PDF export is likely.
 - Include the brand's logo on title and closing slides (and optionally as a small watermark on other slides, per the brand config's logo placement)
 - Apply the brand's signature elements consistently across slides
 - Follow the slide type layouts defined in the brand config
@@ -326,42 +326,63 @@ This deploys the presentation to Vercel — a free hosting platform. The link wo
 
 ### 6B: Export to PDF
 
-This captures each slide as a screenshot and combines them into a PDF. Perfect for email attachments, embedding in documents, or printing.
+Two export methods are available. **Use the vector PDF method first** — it's faster, produces dramatically smaller files (~130KB vs ~20MB), preserves selectable text, and renders instantly in macOS Preview. Fall back to the screenshot method only if you encounter rendering issues with specific visual effects.
 
-**Note:** Animations and interactivity are not preserved — the PDF is a static snapshot. This is normal and expected; mention it to the user so they're not surprised.
+**Note:** Animations and interactivity are not preserved in either method — the PDF is a static snapshot. This is normal and expected; mention it to the user so they're not surprised.
 
-1. **Run the export script:**
+#### Method 1: Vector PDF (recommended)
 
-   ```bash
-   bash scripts/export-pdf.sh <path-to-html> [output.pdf]
-   ```
+Uses Chromium's native PDF renderer with font patching. Produces small, fast, text-selectable PDFs.
 
-   If no output path is given, the PDF is saved next to the HTML file.
+```bash
+npx -p playwright node scripts/export-pdf.js <path-to-html> [output.pdf]
+```
 
-2. **What happens behind the scenes** (explain briefly to the user):
-   - A headless browser opens the presentation at 1920x1080 (standard widescreen)
-   - It screenshots each slide one by one
-   - All screenshots are combined into a single PDF
-   - The script needs Playwright (a browser automation tool) — it will install automatically if missing
+**What happens behind the scenes:**
+- Detects Fontshare fonts and patches their broken PostScript name tables (see Font Safety below)
+- Rewrites the DOM to disable scroll-snap and force proper page breaks
+- Strips transparent gradient overlays that cause sluggish rendering in Preview
+- Generates a native vector PDF at standard widescreen dimensions (960×540 pts)
+- Linearizes the PDF with qpdf for progressive page loading
 
-3. **If Playwright installation fails:**
-   - The most common issue is Chromium not downloading. Run: `npx playwright install chromium`
-   - If that fails too, it may be a network/firewall issue. Ask the user to try on a different network.
+**Prerequisites:**
+- `npx playwright install chromium` — browser engine
+- `pip3 install fonttools` — font patching (only needed if Fontshare fonts are detected)
+- `brew install qpdf` — PDF linearization (optional but recommended)
 
-4. **Deliver the PDF** — The script auto-opens it. Tell the user:
-   - The file location and size
-   - That it works everywhere — email, Slack, Notion, Google Docs, print
-   - Animations are replaced by their final visual state (still looks great, just static)
+**Typical result:** 17-slide deck = ~130KB, instant page flips in Preview, selectable text.
 
-**PDF export gotchas:**
+#### Method 2: Screenshot PDF (fallback)
 
-- **First run is slow.** The script installs Playwright and downloads a Chromium browser (~150MB) into a temp directory. Warn the user it may take 30-60 seconds the first time.
-- **Slides must use `class="slide"`.** The export script finds slides by querying `.slide` elements.
-- **Large presentations produce large PDFs.** Each slide is captured as a full 1920x1080 PNG screenshot. If the PDF exceeds 10MB, ask the user if they want compact mode:
-  ```bash
-  bash scripts/export-pdf.sh <path-to-html> [output.pdf] --compact
-  ```
-  This renders at 1280x720, typically cutting file size by 50-70%.
+Captures each slide as a PNG screenshot and combines them into a PDF. Use this if Method 1 has rendering issues with specific visual effects (e.g., canvas animations, complex SVGs).
+
+```bash
+bash scripts/export-pdf.sh <path-to-html> [output.pdf]
+```
+
+**Tradeoffs vs Method 1:**
+- File size: ~1-2MB per slide (vs ~8KB per slide with Method 1)
+- Text is NOT selectable (it's images)
+- macOS Preview may be sluggish with large files
+- Use `--compact` flag for smaller files: `bash scripts/export-pdf.sh <path> --compact`
+
+#### Font Safety (IMPORTANT)
+
+**Fontshare ships font files with broken metadata.** The PostScript name, family name, and full name fields in Fontshare's TTF files are literally set to the string `"false"`. This is not a Chromium bug — it's in the font binary itself. When Chromium embeds these fonts in a PDF, macOS Preview cannot cache or identify them, causing:
+- Text blurs on every page flip, then re-renders after ~0.5 seconds
+- Pages flash white when navigating
+- Overall sluggish feel, as if the PDF has network dependencies
+
+**The vector PDF script (Method 1) fixes this automatically** by downloading the TTF files, patching the name tables with Python fonttools, and injecting the corrected fonts as base64 during generation.
+
+**If you're choosing fonts for a new presentation and PDF export is likely needed, prefer Google Fonts.** All Google Fonts have correct PostScript metadata and embed cleanly in PDFs without patching.
+
+**⚠ Other PDF export gotchas:**
+
+- **Slides must use `class="slide"`.** Both export scripts find slides by querying `.slide` elements.
+- **Standard page dimensions matter.** The vector PDF script generates at 1280×720 CSS pixels → 960×540 PDF points. This is the exact standard widescreen format that macOS Preview, Keynote, and PowerPoint are optimized for. Larger dimensions (e.g., 1920×1080 → 1440×810 pts) cause Preview to re-render pages on every flip.
+- **Transparent gradient overlays are expensive.** `::before` pseudo-elements with `hsla()` radial gradients create PDF transparency groups. The vector PDF script strips these automatically. The solid `--bg-primary` background looks clean without them.
+- **Linearization helps.** `qpdf --linearize` reorganizes the PDF for progressive page loading. Without it, Preview may show white flashes between pages.
 
 ---
 
@@ -375,4 +396,5 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
 | [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets and effect-to-feeling guide           | Phase 3 (generation)             |
 | [scripts/extract-pptx.py](scripts/extract-pptx.py) | Python script for PPT content extraction                        | Phase 4 (conversion)             |
 | [scripts/deploy.sh](scripts/deploy.sh)             | Deploy slides to Vercel for instant sharing                     | Phase 6 (sharing)                |
-| [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Export slides to PDF                                            | Phase 6 (sharing)                |
+| [scripts/export-pdf.js](scripts/export-pdf.js)     | Vector PDF export with font patching (recommended)              | Phase 6 (PDF export)             |
+| [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Screenshot-based PDF export (fallback)                          | Phase 6 (PDF export)             |
