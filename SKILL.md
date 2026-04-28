@@ -133,18 +133,32 @@ If user provides an image folder:
 
 Ask how they want to define their brand (header: "Brand Setup"):
 
-- "From a website" — Extract brand from a URL (colors, fonts, logo, feel)
+- "From a website" — Extract the design system from a URL using [dembrandt](https://github.com/dembrandt/dembrandt)
 - "From brand guidelines" — User provides a PDF, image, or description of their brand
-- "From scratch" — Walk through each choice step by step
 - "From an existing presentation" — Extract brand from a PPT/HTML file they already like
+- "From scratch" — Walk through each choice step by step
 
 ### Step 2.1: Gather Brand Identity
 
 **If "From a website":**
 
-1. Ask for the URL
-2. Fetch the page and extract: dominant colors (background, text, accent), fonts (inspect CSS or `<link>` tags), logo (look for `<img>` with "logo" in src/alt/class, or SVG in header/nav), and overall feel (dark/light, minimal/bold, etc.)
-3. Present what you found and ask the user to confirm or adjust
+This path uses [dembrandt](https://github.com/dembrandt/dembrandt) — a tool that extracts a website's full design system (colors, typography, logo, borders, components) into design tokens in seconds.
+
+1. Ask the user for the URL.
+
+2. **Prefer the dembrandt MCP server if it's connected** (tools named `get_brand_identity`, `get_color_palette`, `get_typography`, `get_design_tokens`, `get_component_styles`, `get_surfaces`, `get_spacing`). Call `get_brand_identity` first for the high-level summary, then `get_color_palette` and `get_typography` for the specifics.
+
+   If the MCP server is not connected, tell the user once: _"I can extract richer brand data if you connect the dembrandt MCP server. To enable it, run: `claude mcp add --transport stdio dembrandt -- npx -y dembrandt-mcp` — but I'll proceed with the CLI now."_
+
+3. **CLI fallback:** Run `npx -y dembrandt <url> --json-only` via Bash and parse the resulting JSON. If the site is JavaScript-heavy or behind Cloudflare, retry with `--slow` or `--browser=firefox`.
+
+4. From the extracted tokens, populate:
+   - **Colors:** primary background, primary text, accent (look for the most-used non-neutral hue), and any secondary accents
+   - **Typography:** display + body fonts, with the import URL (Google Fonts or Fontshare)
+   - **Logo:** if dembrandt returns a logo URL, fetch the image and embed as a base64 data URI in the brand config (URLs break offline)
+   - **Feeling:** infer from the palette and typography (e.g., dark + sans-serif + neon = "innovative, bold")
+
+5. Present what was extracted and ask the user to confirm or adjust each piece via AskUserQuestion.
 
 **If "From brand guidelines":**
 
@@ -152,20 +166,21 @@ Ask how they want to define their brand (header: "Brand Setup"):
 2. Read it and extract: color palette, typography, logo, visual principles
 3. Present what you extracted and ask the user to confirm or adjust
 
+**If "From an existing presentation":**
+
+1. Ask for the file. For .pptx, run `python scripts/extract-pptx.py` to extract content, then read the theme XML directly to get the full color scheme, font scheme, and embedded images.
+2. **When extracting logos from a PPTX**, list ALL unique embedded images and their pixel dimensions — pick the highest-resolution variant (the wordmark is usually wider, e.g., ~889x269px; the monogram is ~177x137px). Read each candidate image visually before choosing.
+3. **Single-color logos:** if the user only has one color variant (e.g., a black PNG) but needs it on both light and dark slides, use CSS `filter: brightness(0) invert(1)` to render it white on dark backgrounds — no need for a separate white asset.
+4. Present what you found and ask the user to confirm or adjust.
+
 **If "From scratch":**
 
 Ask these questions in a single AskUserQuestion call:
 
 - **Company name** (header: "Company"): text input
-- **Logo** (header: "Logo"): "I'll paste/upload a logo" / "I don't have one yet" / "Extract from my website"
+- **Logo** (header: "Logo"): "I'll paste/upload a logo" / "I don't have one yet"
 - **Color mood** (header: "Colors"): Dark & bold / Light & clean / Colorful & energetic / Minimal & muted / "I have specific hex codes"
 - **Feeling** (header: "Feeling", multiSelect: true, max 2): Confident & trustworthy / Innovative & bold / Calm & focused / Playful & approachable
-
-**If "From an existing presentation":**
-
-1. Ask for the file
-2. Extract the visual identity: colors, fonts, layout patterns, any logos
-3. Present what you found and ask the user to confirm or adjust
 
 ### Step 2.2: Choose Typography
 

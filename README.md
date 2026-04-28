@@ -31,6 +31,16 @@ The first time you use the skill, it runs a brand wizard that creates your `BRAN
 
 Your brand config is saved once and used for every future presentation.
 
+#### Extracting from a website (dembrandt)
+
+The "From a website" path uses [**dembrandt**](https://github.com/dembrandt/dembrandt) — a tool that extracts any website's design system (colors, typography, logo, borders, components) into design tokens in seconds. The wizard runs it for you automatically; no install needed (it uses `npx`).
+
+For richer integration, you can connect the dembrandt MCP server once and the skill will call its tools directly:
+
+```bash
+claude mcp add --transport stdio dembrandt -- npx -y dembrandt-mcp
+```
+
 ### Every Time After: Create Presentations
 
 ```
