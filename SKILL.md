@@ -131,14 +131,24 @@ If user provides an image folder:
 
 ### Step 2.0: Brand Input
 
-Ask how they want to define their brand (header: "Brand Setup"):
+Ask how they want to define their brand (header: "Brand Setup"). **The recommended path is "From an existing presentation"** — most companies already have a deck template that codifies their visual identity (colors, fonts, logo, layout patterns) far more completely than any website does. Make this the first option and label it `(Recommended)`.
 
+- "From an existing presentation (Recommended)" — Extract brand from a PPT/HTML file they already use
 - "From a website" — Extract the design system from a URL using [dembrandt](https://github.com/dembrandt/dembrandt)
 - "From brand guidelines" — User provides a PDF, image, or description of their brand
-- "From an existing presentation" — Extract brand from a PPT/HTML file they already like
 - "From scratch" — Walk through each choice step by step
 
+**Why presentation-first:** A deck template includes pre-resolved decisions (logo placement, slide layouts, color hierarchy, font weights for hero vs body) that a website does not. Websites optimize for scrolling and conversion; decks optimize for the same medium we're generating. Use this as the default unless the user specifically asks for one of the other paths.
+
 ### Step 2.1: Gather Brand Identity
+
+**If "From an existing presentation" (recommended path):**
+
+1. Ask for the file. For .pptx, run `python scripts/extract-pptx.py` to extract content, then read the theme XML directly to get the full color scheme, font scheme, and embedded images.
+2. **When extracting logos from a PPTX**, list ALL unique embedded images and their pixel dimensions — pick the highest-resolution variant (the wordmark is usually wider, e.g., ~889x269px; the monogram is ~177x137px). Read each candidate image visually before choosing. Embed the chosen logo as a base64 data URI in the brand config.
+3. **Verify base64 integrity before saving.** Decode the base64 and check the resulting bytes are a valid PNG/JPEG (PNG signature: `89504e470d0a1a0a`). Headless Chromium fails silently on corrupted images during PDF export — even if interactive Chrome appears to render them. If `<img>.naturalWidth === 0` after load, the encoding is corrupt; re-encode from the source file.
+4. **Single-color logos:** if the user only has one color variant (e.g., a black PNG) but needs it on both light and dark slides, use CSS `filter: brightness(0) invert(1)` to render it white on dark backgrounds — no need for a separate white asset.
+5. Present what you found and ask the user to confirm or adjust.
 
 **If "From a website":**
 
@@ -158,20 +168,15 @@ This path uses [dembrandt](https://github.com/dembrandt/dembrandt) — a tool th
    - **Logo:** if dembrandt returns a logo URL, fetch the image and embed as a base64 data URI in the brand config (URLs break offline)
    - **Feeling:** infer from the palette and typography (e.g., dark + sans-serif + neon = "innovative, bold")
 
-5. Present what was extracted and ask the user to confirm or adjust each piece via AskUserQuestion.
+5. **Watch for web-vs-deck font mismatches.** A company's website often uses a commercial display font (e.g. "Factor A" via Adobe Fonts) that isn't on Google Fonts. If the user also has a deck template, ask whether they want the website's font (which may need a paid license) or the deck's font (which is usually already a Google Font). Suggest the closest free Google Fonts equivalent if needed.
+
+6. Present what was extracted and ask the user to confirm or adjust each piece via AskUserQuestion.
 
 **If "From brand guidelines":**
 
 1. Ask the user to share the file
 2. Read it and extract: color palette, typography, logo, visual principles
 3. Present what you extracted and ask the user to confirm or adjust
-
-**If "From an existing presentation":**
-
-1. Ask for the file. For .pptx, run `python scripts/extract-pptx.py` to extract content, then read the theme XML directly to get the full color scheme, font scheme, and embedded images.
-2. **When extracting logos from a PPTX**, list ALL unique embedded images and their pixel dimensions — pick the highest-resolution variant (the wordmark is usually wider, e.g., ~889x269px; the monogram is ~177x137px). Read each candidate image visually before choosing.
-3. **Single-color logos:** if the user only has one color variant (e.g., a black PNG) but needs it on both light and dark slides, use CSS `filter: brightness(0) invert(1)` to render it white on dark backgrounds — no need for a separate white asset.
-4. Present what you found and ask the user to confirm or adjust.
 
 **If "From scratch":**
 

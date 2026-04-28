@@ -23,7 +23,8 @@ Fork of [frontend-slides](https://github.com/zarazhangrui/frontend-slides) by [@
 
 The first time you use the skill, it runs a brand wizard that creates your `BRAND_CONFIG.md`:
 
-1. **Choose your input** — website URL, brand guidelines PDF, existing presentation, or start from scratch
+1. **Choose your input** — the recommended path is to share an existing presentation (PPT/PPTX/HTML). Decks codify visual identity more completely than websites do.
+   Other options: website URL (via dembrandt), brand guidelines PDF, or start from scratch.
 2. **Review extracted identity** — colors, fonts, logo, overall feel
 3. **Pick typography** — choose from proposed font pairings
 4. **Define signature elements** — CSS-only visual patterns that make your slides distinctive
@@ -31,9 +32,13 @@ The first time you use the skill, it runs a brand wizard that creates your `BRAN
 
 Your brand config is saved once and used for every future presentation.
 
+#### Recommended: extract from an existing presentation
+
+Most companies already have a deck template that codifies the brand more completely than a website (it includes pre-resolved decisions about logo placement, slide layouts, font weights for headings vs body, etc.). The wizard reads `.pptx` theme XML directly to pull the full color scheme, font scheme, and embedded logos at their highest resolution.
+
 #### Extracting from a website (dembrandt)
 
-The "From a website" path uses [**dembrandt**](https://github.com/dembrandt/dembrandt) — a tool that extracts any website's design system (colors, typography, logo, borders, components) into design tokens in seconds. The wizard runs it for you automatically; no install needed (it uses `npx`).
+If you don't have a deck template, the "From a website" path uses [**dembrandt**](https://github.com/dembrandt/dembrandt) — a tool that extracts any website's design system (colors, typography, logo, borders, components) into design tokens in seconds. The wizard runs it for you automatically; no install needed (it uses `npx`).
 
 For richer integration, you can connect the dembrandt MCP server once and the skill will call its tools directly:
 
