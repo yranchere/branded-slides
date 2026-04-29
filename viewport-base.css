@@ -153,6 +153,83 @@ img, .image-container {
 }
 
 /* ===========================================
+   FORMAT VARIANTS
+   The skill supports multiple output formats. Apply ONE of these
+   classes to <body> (or <html>) when generating non-widescreen
+   presentations:
+
+     .format-portrait   → 4:5 (1080×1350) — LinkedIn carousel
+     .format-square     → 1:1 (1080×1080) — LinkedIn / Instagram
+     .format-story      → 9:16 (1080×1920) — Instagram/TikTok story
+
+   Default (no class) is 16:9 widescreen.
+
+   Mobile-first: portrait/square/story formats use larger base type,
+   single-column layouts, and tighter padding. Designed to be readable
+   on a phone held vertically.
+   =========================================== */
+
+/* --- Portrait 4:5 (LinkedIn carousel) --- */
+.format-portrait {
+    --title-size: clamp(1.75rem, 7vw, 4rem);
+    --h2-size: clamp(1.4rem, 5.5vw, 3rem);
+    --h3-size: clamp(1.1rem, 3.5vw, 2rem);
+    --body-size: clamp(0.95rem, 2.5vw, 1.4rem);
+    --small-size: clamp(0.8rem, 2vw, 1.05rem);
+    --slide-padding: clamp(1.25rem, 5vw, 3rem);
+    --content-gap: clamp(0.75rem, 3vw, 2rem);
+}
+.format-portrait .grid,
+.format-portrait .metrics-grid,
+.format-portrait .feature-grid {
+    grid-template-columns: 1fr !important;
+}
+.format-portrait .slide-content {
+    max-width: 100% !important;
+}
+
+/* --- Square 1:1 --- */
+.format-square {
+    --title-size: clamp(1.75rem, 7vw, 4rem);
+    --h2-size: clamp(1.4rem, 5vw, 2.75rem);
+    --h3-size: clamp(1.1rem, 3.25vw, 1.85rem);
+    --body-size: clamp(0.95rem, 2.25vw, 1.3rem);
+    --small-size: clamp(0.8rem, 1.85vw, 1rem);
+    --slide-padding: clamp(1.25rem, 5vw, 3rem);
+    --content-gap: clamp(0.75rem, 2.5vw, 1.75rem);
+}
+.format-square .grid,
+.format-square .metrics-grid,
+.format-square .feature-grid {
+    grid-template-columns: 1fr !important;
+}
+.format-square .slide-content {
+    max-width: 100% !important;
+}
+
+/* --- Story 9:16 (very tall, mobile fullscreen) --- */
+.format-story {
+    --title-size: clamp(2rem, 8vw, 4.5rem);
+    --h2-size: clamp(1.5rem, 6vw, 3.25rem);
+    --body-size: clamp(1rem, 3vw, 1.5rem);
+    --slide-padding: clamp(1rem, 5vw, 2.5rem);
+}
+.format-story .grid,
+.format-story .metrics-grid,
+.format-story .feature-grid {
+    grid-template-columns: 1fr !important;
+}
+
+/* --- Tall viewport fallback ---
+   Catches non-widescreen rendering — even widescreen content viewed
+   on a phone in portrait gets single-column treatment. */
+@media (orientation: portrait) and (min-aspect-ratio: 9/16) {
+    .grid, .metrics-grid, .feature-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===========================================
    PRINT / PDF EXPORT
    Graceful degradation for browser print.
    NOTE: For proper PDF export, use scripts/export-pdf.js

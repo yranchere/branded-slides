@@ -2,6 +2,8 @@
 
 A Claude Code skill for creating stunning, animation-rich HTML presentations — locked to your brand identity.
 
+> **Branch: `branded-carousels`** — adds LinkedIn carousel & social-media format support (4:5 portrait, 1:1 square, 9:16 story) on top of the default 16:9 widescreen. See [Output formats](#output-formats) below.
+
 Fork of [frontend-slides](https://github.com/zarazhangrui/frontend-slides) by [@zarazhangrui](https://github.com/zarazhangrui).
 
 ## What This Does
@@ -89,6 +91,39 @@ git clone https://github.com/yranchere/branded-slides.git ~/.claude/skills/brand
 ```
 
 Then use it by typing `/branded-slides` in Claude Code.
+
+## Output formats
+
+The skill supports four output formats. The Phase 1 wizard asks which one you want; the brand config can also set a default.
+
+| Format | Aspect | CSS px | PDF pts | Use case | Slides |
+|---|---|---|---|---|---|
+| **Widescreen** (default) | 16:9 | 1280×720 | 960×540 | Meetings, Zoom, projector | 5–30 |
+| **LinkedIn portrait** | 4:5 | 1080×1350 | 810×1012 | LinkedIn carousel — mobile-first | 6–12 |
+| **LinkedIn square** | 1:1 | 1080×1080 | 810×810 | LinkedIn carousel / Instagram post | 6–12 |
+| **Story** | 9:16 | 1080×1920 | 810×1440 | Instagram / TikTok story | 3–10 |
+
+### LinkedIn carousels (mobile-first)
+
+LinkedIn carousels are PDFs uploaded as documents. The optimal format is 4:5 portrait at 1080×1350 px (or 1:1 square at 1080×1080), 6–12 slides, and **under 10 MB**.
+
+When you select a `linkedin-*` format:
+
+- The body gets a `format-portrait` or `format-square` class that activates mobile-first type sizes and forces single-column layouts (no split panels, no 3-column metric grids)
+- Content density limits tighten — 3–4 bullets max per slide, one idea per slide
+- The first slide is treated as a thumbnail/hook (≤ 8 words; assume the reader sees it before deciding to swipe)
+- The final slide should be a CTA
+- The PDF export warns if your file exceeds 10 MB or your slide count is outside 6–12
+
+### Generating a carousel directly
+
+```bash
+# Vector PDF, 4:5 portrait, with size + slide-count checks
+npx -p playwright node scripts/export-pdf.js my-deck.html carousel.pdf --format=linkedin-portrait-4-5
+
+# Or with custom dimensions
+npx -p playwright node scripts/export-pdf.js my-deck.html slides.pdf --width=1080 --height=1080
+```
 
 ## Architecture
 

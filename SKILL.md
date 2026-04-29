@@ -48,6 +48,10 @@ These invariants apply to EVERY slide in EVERY presentation:
 
 ### Content Density Limits Per Slide
 
+Limits depend on the chosen output format (see [Phase 1 — Format Selection](#step-12-format-selection)). Mobile-first formats have **stricter limits** because they're consumed on small screens.
+
+#### Widescreen 16:9 (default — meetings, projector)
+
 | Slide Type    | Maximum Content                                           |
 | ------------- | --------------------------------------------------------- |
 | Title slide   | 1 heading + 1 subtitle + optional tagline                 |
@@ -56,6 +60,26 @@ These invariants apply to EVERY slide in EVERY presentation:
 | Code slide    | 1 heading + 8-10 lines of code                            |
 | Quote slide   | 1 quote (max 3 lines) + attribution                       |
 | Image slide   | 1 heading + 1 image (max 60vh height)                     |
+
+#### LinkedIn carousel (4:5 portrait or 1:1 square) — mobile-first
+
+| Slide Type      | Maximum Content                                            |
+| --------------- | ---------------------------------------------------------- |
+| Cover slide     | 1 hook (≤ 8 words) + 1 sub-hook + author/handle (optional) |
+| Content slide   | 1 heading + **3-4 bullets max** OR 1 heading + 1 paragraph |
+| Number slide    | 1 big stat + 1 short caption + 1 supporting line           |
+| Quote slide     | 1 quote (max 2 lines) + attribution                        |
+| Closing/CTA     | 1 line + 1 call-to-action (e.g. "Follow @handle")          |
+
+**Carousel rules:**
+- **6–12 slides total.** Below 6 = thin; above 12 = scroll fatigue.
+- **One idea per slide.** No multi-column layouts. Never two metric cards side by side — stack vertically.
+- **Hooks first.** The cover slide must work as a thumbnail; assume the reader sees only the first slide and decides whether to swipe.
+- **Mobile-readable type.** Headings ≥ 32 px on a 1080-wide canvas. Avoid lists with 5+ items.
+
+#### Story 9:16 (Instagram/TikTok)
+
+Even tighter than carousel: **1 idea per slide, ≤ 3-5 slides total**, hero typography, minimal supporting text.
 
 **Content exceeds limits? Split into multiple slides. Never cram, never scroll.**
 
@@ -93,25 +117,50 @@ When enhancing existing presentations, viewport fitting is the biggest risk:
 **Ask ALL questions in a single AskUserQuestion call** so the user fills everything out at once:
 
 **Question 1 — Purpose** (header: "Purpose"):
-What is this presentation for? Options: Pitch deck / Teaching-Tutorial / Conference talk / Internal presentation
+What is this presentation for? Options: Pitch deck / Teaching-Tutorial / Conference talk / Internal presentation / **LinkedIn carousel**
 
-**Question 2 — Length** (header: "Length"):
-Approximately how many slides? Options: Short 5-10 / Medium 10-20 / Long 20+
+**Question 2 — Format** (header: "Format"):
+What output format? Options:
 
-**Question 3 — Content** (header: "Content"):
+- "Widescreen 16:9 (Recommended)" — meetings, projector, Zoom (1280×720, 5–30 slides)
+- "LinkedIn carousel — portrait 4:5" — mobile-first PDF for LinkedIn (1080×1350, 6–12 slides, < 10 MB)
+- "LinkedIn carousel — square 1:1" — also works for Instagram (1080×1080, 6–12 slides, < 10 MB)
+- "Instagram/TikTok story 9:16" — vertical fullscreen (1080×1920, 3–10 slides)
+
+If the user selected **"LinkedIn carousel"** in Question 1, default this to the portrait 4:5 option (but still let them pick square instead).
+
+**Question 3 — Length** (header: "Length"):
+Approximately how many slides? Options depend on the chosen format:
+- Widescreen: Short 5-10 / Medium 10-20 / Long 20+
+- LinkedIn carousel: 6 / 8 / 10 / 12 (sweet spot is 8)
+- Story: 3 / 5 / 7 / 10
+
+**Question 4 — Content** (header: "Content"):
 Do you have content ready? Options: All content ready / Rough notes / Topic only
 
-**Question 4 — Inline Editing** (header: "Editing"):
+**Question 5 — Inline Editing** (header: "Editing"):
 Do you need to edit text directly in the browser after generation? Options:
 
 - "Yes (Recommended)" — Can edit text in-browser, auto-save to localStorage, export file
 - "No" — Presentation only, keeps file smaller
 
-**Remember the user's editing choice — it determines whether edit-related code is included in Phase 3.**
+**Remember the user's editing and format choices.** They determine: whether edit-related code is included (Phase 3), the viewport class applied to `<body>` (Phase 3), the page dimensions passed to the export script (Phase 6B), and the content density limits enforced throughout.
 
 If user has content, ask them to share it.
 
-### Step 1.2: Image Evaluation (if images provided)
+### Step 1.2: Format-Specific Guidance
+
+**If LinkedIn carousel was selected**, also brief Claude (and remind the user) on the carousel-specific structure:
+
+- **Slide 1 (Cover):** A strong hook — must work as a thumbnail. Reader sees only this and decides whether to swipe. ≤ 8 words. No logo dominance, no full-deck title — just the hook.
+- **Slides 2–N (Body):** One idea per slide. 3-4 bullets max, or 1 short paragraph. Single column always.
+- **Slide N (Closing/CTA):** Clear next step — "Follow @handle for more" / "Subscribe at example.com" / "Save this for later".
+- **Visual rhythm:** Alternate dense (text) and breathing (big number / quote / image-heavy) slides. A wall of bullet-y slides loses attention by slide 4.
+- **First slide must include** the brand's logo at minimum, so the carousel is recognizable before the user clicks in. Subsequent slides can be cleaner.
+
+If LinkedIn carousel was NOT selected, skip this step.
+
+### Step 1.3: Image Evaluation (if images provided)
 
 If user selected "No images" -> skip to Phase 3.
 
@@ -249,6 +298,19 @@ Generate the full presentation using content from Phase 1 and brand identity fro
 - Single self-contained HTML file, all CSS/JS inline
 - Include the FULL contents of viewport-base.css in the `<style>` block
 - Use the exact fonts, colors, and CSS variables from BRAND_CONFIG.md. **Note:** Fontshare fonts have broken PostScript metadata that causes PDF export issues (see Phase 6B Font Safety). Google Fonts are recommended when PDF export is likely.
+- **Apply the format class to `<body>`** based on the user's Phase 1 choice:
+  - Widescreen 16:9 → no class (default)
+  - LinkedIn portrait 4:5 → `<body class="format-portrait">`
+  - LinkedIn square 1:1 → `<body class="format-square">`
+  - Story 9:16 → `<body class="format-story">`
+
+  These classes are defined in `viewport-base.css` and adjust type sizes, padding, and grid layouts for the chosen aspect ratio. Without the class, slides are widescreen-tuned and will look wrong on portrait/square exports.
+- **For LinkedIn carousels specifically:**
+  - Single-column layouts only — no split panels, no multi-column grids
+  - Larger type baseline (the `.format-portrait`/`.format-square` classes handle this automatically)
+  - Slide 1 is the cover/hook — make it work as a thumbnail
+  - Final slide is a CTA
+  - Verify slide count is 6–12; warn the user if outside that range
 - Include the brand's logo on title and closing slides (and optionally as a small watermark on other slides, per the brand config's logo placement)
 - Apply the brand's signature elements consistently across slides
 - Follow the slide type layouts defined in the brand config
@@ -340,8 +402,21 @@ Two export methods are available. **Use the vector PDF method first** — it's f
 Uses Chromium's native PDF renderer with font patching. Produces small, fast, text-selectable PDFs.
 
 ```bash
-npx -p playwright node scripts/export-pdf.js <path-to-html> [output.pdf]
+npx -p playwright node scripts/export-pdf.js <path-to-html> [output.pdf] [--format=<format>]
 ```
+
+**Format flag** — match the format chosen in Phase 1:
+
+| Phase 1 choice | Flag |
+|---|---|
+| Widescreen 16:9 (default) | (omit) or `--format=widescreen-16-9` |
+| LinkedIn portrait 4:5 | `--format=linkedin-portrait-4-5` |
+| LinkedIn square 1:1 | `--format=linkedin-square-1-1` |
+| Story 9:16 | `--format=story-9-16` |
+
+You can also pass explicit dimensions: `--width=1080 --height=1350`.
+
+**LinkedIn carousel size budget:** the script enforces a 10 MB cap when a `linkedin-*` format is used. If the PDF exceeds 10 MB, it will warn and suggest fixes (reduce embedded image sizes, drop redundant fonts, lower image resolution).
 
 **What happens behind the scenes:**
 - Detects Fontshare fonts and patches their broken PostScript name tables (see Font Safety below)

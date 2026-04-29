@@ -24,10 +24,39 @@ const { execSync } = require('child_process');
 const https = require('https');
 
 // --- Config ---
-const WIDTH = 1280;   // CSS pixels → 960 PDF points (standard widescreen)
-const HEIGHT = 720;   // CSS pixels → 540 PDF points
-const FONT_LOAD_WAIT = 2000; // ms after font injection
-const SETTLE_WAIT = 500;     // ms after DOM rewrite
+// Default: widescreen 16:9 (overridable via --format / --width / --height)
+const DEFAULT_WIDTH = 1280;   // CSS pixels → 960 PDF points
+const DEFAULT_HEIGHT = 720;   // CSS pixels → 540 PDF points
+const FONT_LOAD_WAIT = 2000;  // ms after font injection
+const SETTLE_WAIT = 500;      // ms after DOM rewrite
+
+// Format presets — match those in BRAND_CONFIG.md and viewport-base.css
+const FORMATS = {
+    'widescreen-16-9': {
+        width: 1280, height: 720,
+        label: '16:9 widescreen',
+        idealSlides: [5, 30],
+        maxSizeMB: null,
+    },
+    'linkedin-portrait-4-5': {
+        width: 1080, height: 1350,
+        label: '4:5 LinkedIn portrait',
+        idealSlides: [6, 12],
+        maxSizeMB: 10,
+    },
+    'linkedin-square-1-1': {
+        width: 1080, height: 1080,
+        label: '1:1 LinkedIn square',
+        idealSlides: [6, 12],
+        maxSizeMB: 10,
+    },
+    'story-9-16': {
+        width: 1080, height: 1920,
+        label: '9:16 story',
+        idealSlides: [3, 10],
+        maxSizeMB: null,
+    },
+};
 
 // --- Helpers ---
 
@@ -144,7 +173,12 @@ font.save('${patchedPath}')
 
 // --- Main ---
 
-async function exportPDF(inputPath, outputPath) {
+async function exportPDF(inputPath, outputPath, options = {}) {
+    const WIDTH = options.width || DEFAULT_WIDTH;
+    const HEIGHT = options.height || DEFAULT_HEIGHT;
+    const formatLabel = options.formatLabel || `${WIDTH}×${HEIGHT}`;
+    const idealSlides = options.idealSlides || null;  // [min, max] or null
+    const maxSizeMB = options.maxSizeMB || null;
     const t0 = Date.now();
     const htmlContent = fs.readFileSync(inputPath, 'utf-8');
 
@@ -159,7 +193,7 @@ async function exportPDF(inputPath, outputPath) {
     }
 
     // Step 2: Launch browser at standard widescreen dimensions
-    console.log(`Launching browser at ${WIDTH}×${HEIGHT}...`);
+    console.log(`Launching browser at ${WIDTH}×${HEIGHT} (${formatLabel})...`);
     const browser = await chromium.launch();
     const page = await browser.newPage();
     await page.setViewportSize({ width: WIDTH, height: HEIGHT });
@@ -244,10 +278,35 @@ async function exportPDF(inputPath, outputPath) {
 
     // Step 8: Report
     const stat = fs.statSync(outputPath);
-    const sizeKB = (stat.size / 1024).toFixed(0);
+    const sizeBytes = stat.size;
+    const sizeKB = (sizeBytes / 1024).toFixed(0);
+    const sizeMB = (sizeBytes / 1024 / 1024).toFixed(2);
+    const pdfWidth = (WIDTH * 72 / 96).toFixed(0);
+    const pdfHeight = (HEIGHT * 72 / 96).toFixed(0);
     console.log(`\nDone: ${outputPath}`);
     console.log(`  ${slideCount} slides, ${sizeKB} KB, ${Date.now() - t0}ms`);
-    console.log(`  Page size: 960 × 540 pts (standard widescreen)`);
+    console.log(`  Page size: ${pdfWidth} × ${pdfHeight} pts (${formatLabel})`);
+
+    // Slide-count check (warn if outside ideal range for chosen format)
+    if (idealSlides) {
+        const [minS, maxS] = idealSlides;
+        if (slideCount < minS) {
+            console.log(`\n  ⚠ ${slideCount} slides is below the ideal range (${minS}–${maxS}) for ${formatLabel}.`);
+            console.log(`     Consider adding more — short carousels often feel underbaked.`);
+        } else if (slideCount > maxS) {
+            console.log(`\n  ⚠ ${slideCount} slides is above the ideal range (${minS}–${maxS}) for ${formatLabel}.`);
+            console.log(`     Consider trimming — readers tap away around slide ${maxS + 1}.`);
+        }
+    }
+
+    // Size budget check (LinkedIn carousels must be ≤ 10 MB)
+    if (maxSizeMB && sizeBytes > maxSizeMB * 1024 * 1024) {
+        console.log(`\n  ⚠ PDF is ${sizeMB} MB — exceeds the ${maxSizeMB} MB cap for ${formatLabel}.`);
+        console.log(`     LinkedIn rejects carousels over ${maxSizeMB} MB. To shrink:`);
+        console.log(`     • Compress embedded images (avoid 2x retina assets in PDFs)`);
+        console.log(`     • Drop unused font weights from the @font-face block`);
+        console.log(`     • Reduce logo PNG resolution (a 1080-wide canvas needs ≤ 1080×N images)`);
+    }
 
     // Verify fonts if pdffonts is available
     try {
@@ -269,31 +328,79 @@ async function exportPDF(inputPath, outputPath) {
 const args = process.argv.slice(2);
 if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
     console.log(`
-Usage: npx -p playwright node export-pdf.js <input.html> [output.pdf]
+Usage: npx -p playwright node export-pdf.js <input.html> [output.pdf] [options]
+
+Options:
+  --format=<key>     One of: ${Object.keys(FORMATS).join(', ')}
+                     Default: widescreen-16-9
+  --width=<px>       Custom CSS width (overrides --format)
+  --height=<px>      Custom CSS height (overrides --format)
+
+Format presets:
+  widescreen-16-9         1280×720 CSS  → 960×540 pts   (default — meetings, projector)
+  linkedin-portrait-4-5   1080×1350 CSS → 810×1012 pts  (LinkedIn carousel, mobile-first, ≤ 10 MB)
+  linkedin-square-1-1     1080×1080 CSS → 810×810 pts   (LinkedIn carousel / Instagram, ≤ 10 MB)
+  story-9-16              1080×1920 CSS → 810×1440 pts  (Instagram/TikTok story)
 
 Exports an HTML slide presentation to PDF with:
   - Correct font embedding (patches Fontshare font names if detected)
-  - Standard widescreen page dimensions (960×540 pts)
+  - Standard page dimensions for the chosen format
   - Flattened transparency (no gradient overlays in PDF)
   - Linearized output (progressive loading in Preview)
+  - Size + slide-count warnings for LinkedIn carousels
 
 Prerequisites:
   npx playwright install chromium     # Browser engine
   pip3 install fonttools              # Font patching (only for Fontshare fonts)
   brew install qpdf                   # PDF linearization (optional)
+
+Examples:
+  node export-pdf.js deck.html
+  node export-pdf.js deck.html slides.pdf --format=linkedin-portrait-4-5
+  node export-pdf.js deck.html --width=1080 --height=1080
 `);
     process.exit(0);
 }
 
-const input = path.resolve(args[0]);
-const output = args[1] ? path.resolve(args[1]) : input.replace(/\.html$/, '.pdf');
+// Parse CLI args
+const positional = [];
+const flags = {};
+for (const arg of args) {
+    if (arg.startsWith('--')) {
+        const [key, value] = arg.slice(2).split('=');
+        flags[key] = value === undefined ? true : value;
+    } else {
+        positional.push(arg);
+    }
+}
+
+const input = path.resolve(positional[0]);
+const output = positional[1] ? path.resolve(positional[1]) : input.replace(/\.html$/, '.pdf');
 
 if (!fs.existsSync(input)) {
     console.error(`Error: ${input} not found`);
     process.exit(1);
 }
 
-exportPDF(input, output).catch(e => {
+// Resolve format → options
+const formatKey = flags.format || 'widescreen-16-9';
+const preset = FORMATS[formatKey];
+if (!preset && !flags.width && !flags.height) {
+    console.error(`Error: unknown format "${formatKey}". Run with --help to see available formats.`);
+    process.exit(1);
+}
+
+const options = preset ? { ...preset, formatLabel: preset.label } : {};
+if (flags.width) options.width = parseInt(flags.width, 10);
+if (flags.height) options.height = parseInt(flags.height, 10);
+if (flags.width || flags.height) {
+    options.formatLabel = `custom ${options.width || DEFAULT_WIDTH}×${options.height || DEFAULT_HEIGHT}`;
+    // Custom dimensions don't carry size/slide constraints
+    options.idealSlides = null;
+    options.maxSizeMB = null;
+}
+
+exportPDF(input, output, options).catch(e => {
     console.error(e);
     process.exit(1);
 });

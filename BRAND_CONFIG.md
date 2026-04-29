@@ -67,6 +67,26 @@ If this file does not exist when the skill runs, the brand wizard will guide you
 - **Mode:** <!-- dark or light -->
 - **Feeling:** <!-- 2-3 words describing the intended emotional impact, e.g. "confident, modern, bold" -->
 
+## Format
+
+The brand config can declare a default output format. Per-presentation, the user can still override this in Phase 1.
+
+- **Default format:** <!-- one of: widescreen-16-9 | linkedin-portrait-4-5 | linkedin-square-1-1 | story-9-16 -->
+
+Supported formats:
+
+| Format key | Aspect | CSS px (W×H) | PDF pts (W×H) | Use case | Slide count |
+|---|---|---|---|---|---|
+| `widescreen-16-9` | 16:9 | 1280×720 | 960×540 | Meetings, projector, Zoom | 5–30 |
+| `linkedin-portrait-4-5` | 4:5 | 1080×1350 | 810×1012.5 | LinkedIn carousel (portrait) — mobile-first | **6–12** |
+| `linkedin-square-1-1` | 1:1 | 1080×1080 | 810×810 | LinkedIn carousel (square), Instagram post | **6–12** |
+| `story-9-16` | 9:16 | 1080×1920 | 810×1440 | Instagram/TikTok story | 3–10 |
+
+LinkedIn carousel constraints (auto-enforced when `linkedin-*` is selected):
+- Output is a single PDF, **under 10 MB**
+- **6–12 slides** is the sweet spot
+- Designed for **mobile-first** consumption: larger type, fewer words per slide, single-column layouts
+
 ## Signature Elements
 
 <!-- What makes this brand's slides visually distinctive? 2-4 elements. Examples:
